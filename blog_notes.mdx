@@ -1,0 +1,1134 @@
+https://docs.gofiber.io/
+https://gorm.io/docs/
+https://gorm.io/docs/query.html
+https://gorm.io/docs/connecting_to_the_database.html#PostgreSQL
+
+
+
+
+Let me first look at your `server.go` file to see the exact code you're referring to:
+
+
+[1 tool called]
+
+Great question! Let me explain this in very simple terms:
+
+## Two Different Things Happening:
+
+### 1. `database.ConnectDB()` (Line 11)
+- This **establishes** the connection to PostgreSQL
+- It creates a GORM database object and stores it in `database.DBConn`
+- Think of this as "plugging in the cable" to your database
+
+### 2. `database.DBConn.DB()` (Line 13)
+- This **gets the underlying raw database connection** from the GORM object
+- It's like getting the "actual cable" from the "adapter"
+- GORM is like an adapter that makes database operations easier
+- But sometimes you need the raw connection for certain operations
+
+## Why Both?
+
+- **GORM** (`database.DBConn`) = High-level, easy-to-use database operations
+- **Raw DB** (`postgres`) = Low-level connection for things like:
+  - Checking if connection is alive
+  - Closing the connection properly
+  - Getting connection statistics
+
+## Simple Analogy:
+- `ConnectDB()` = "Turn on the TV and connect it to cable"
+- `DB()` = "Get the actual cable wire to check if it's working"
+
+The `defer postgres.Close()` ensures that when your server shuts down, the database connection is properly closed (like unplugging the cable when you're done).
+
+So yes, you need both - one to establish the connection, and one to get the raw connection for proper cleanup!
+
+
+
+
+
+
+
+Let me explain this step by step with a very simple analogy:
+
+## Think of it like a Phone Call:
+
+### Step 1: `database.ConnectDB()` (Line 11)
+- This is like **dialing the phone number** and **making the call**
+- It actually connects to your PostgreSQL database
+- It's like saying "Hello, I want to talk to the database"
+- The database says "OK, I'm connected to you now"
+
+### Step 2: `database.DBConn.DB()` (Line 13)
+- This is like **getting the actual phone** from the phone system
+- Even though you're already talking, you need the physical phone to:
+  - Check if the call is still connected
+  - Hang up properly when you're done
+
+## What Each Line Does:
+
+**Line 11:** `database.ConnectDB()`
+- **What it does:** Connects to PostgreSQL database
+- **Result:** You can now do database operations (save data, get data, etc.)
+
+**Line 13:** `postgres, err := database.DBConn.DB()`
+- **What it does:** Gets the raw connection from GORM
+- **Why needed:** To check if connection is working and to close it properly
+
+## Real Example:
+```go
+database.ConnectDB()  // "Hey database, I want to connect"
+// Now you can do: database.DBConn.Create(), database.DBConn.Find(), etc.
+
+postgres, err := database.DBConn.DB()  // "Give me the actual connection"
+// Now you can do: postgres.Ping(), postgres.Close(), etc.
+```
+
+**Bottom line:** 
+- First line = "Connect to database"
+- Second line = "Get the connection so I can manage it properly"
+
+Does this make it clearer?
+
+
+
+
+
+
+
+Great observation! Let me first look at your `router.go` file to see the exact code:
+
+
+[1 tool called]
+
+Perfect! Now I can explain the difference clearly:
+
+## Two Different Types of Functions:
+
+### 1. **Handler Functions** (in controller files):
+```go
+func Bloglist(c *fiber.Ctx) error {
+    // This function HANDLES the actual request
+    // c *fiber.Ctx = the incoming HTTP request
+}
+```
+- These are **request handlers**
+- They receive the actual HTTP request (`c *fiber.Ctx`)
+- They do the work (get data, save data, etc.)
+- They return a response
+
+### 2. **Setup Functions** (in router files):
+```go
+func setupRoutes(app *fiber.App) {
+    // This function SETS UP the routes
+    // app *fiber.App = the Fiber application
+}
+```
+- This is a **configuration function**
+- It tells Fiber: "When someone visits this URL, call this handler function"
+- It doesn't handle requests directly
+- It just maps URLs to handler functions
+
+## Simple Analogy:
+
+**Handler Functions** = **Waiters** in a restaurant
+- They take your order and bring you food
+- They directly serve customers
+
+**Setup Functions** = **Menu** in a restaurant  
+- They tell you which waiter handles which type of order
+- They don't serve customers directly
+- They just organize who does what
+
+## In Your Code:
+```go
+func setupRoutes(app *fiber.App) {
+    app.Get("/", controller.Bloglist)     // "When someone visits /, call Bloglist function"
+    app.Post("/", controller.BlogCreate)  // "When someone posts to /, call BlogCreate function"
+}
+```
+
+So `setupRoutes` is just organizing which function handles which URL - it's not handling the actual requests!
+
+
+
+Bottom line: var records []model.Blog means "Create an empty list that can hold Blog objects, and call it 'records'."
+
+
+
+
+GETTING ALL THE Bloglist
+Let me read the `Bloglist` function and explain it step by step:
+
+
+[1 tool called]
+
+Perfect! Let me explain this function step by step in simple terms:
+
+## What is `context`?
+
+**`context`** is like a **shopping bag** that holds all the data you want to send back to the user.
+
+```go
+context := fiber.Map{
+    "statusText": "Ok",
+    "msg":        "Blog List",
+}
+```
+
+Think of it as:
+- A **container** that holds key-value pairs
+- Like a **dictionary** or **object** in other languages
+- It starts with 2 items: "statusText" and "msg"
+
+## What is `var records []model.Blog`?
+
+```go
+var records []model.Blog
+```
+
+This creates an **empty list** (slice) that can hold **Blog objects**.
+
+- `[]` = empty list
+- `model.Blog` = each item in the list will be a Blog object
+- `records` = the name of this list
+
+Think of it like an **empty box** that can hold multiple blog posts.
+
+## What does `db.Find(&records)` do?
+
+```go
+db.Find(&records)
+```
+
+This tells the database: **"Go find ALL blog posts and put them in the `records` list"**
+
+- `db` = your database connection
+- `Find` = "search for all records"
+- `&records` = "put the results in this list"
+
+After this line, `records` is no longer empty - it contains all the blog posts from your database.
+
+## What does `context["blog_records"] = records` do?
+
+```go
+context["blog_records"] = records
+```
+
+This **adds a new key-value pair** to your context object.
+
+**Before:**
+```go
+context = {
+    "statusText": "Ok",
+    "msg": "Blog List"
+}
+```
+
+**After:**
+```go
+context = {
+    "statusText": "Ok", 
+    "msg": "Blog List",
+    "blog_records": [list of all blog posts]
+}
+```
+
+## Why do we need context?
+
+**Context** is like **packaging** your response. Instead of just sending raw data, you send:
+
+1. **Status information** (`statusText`, `msg`)
+2. **The actual data** (`blog_records`)
+
+This makes your API response **organized** and **informative**.
+
+## Final Response
+
+When someone visits your API, they get:
+```json
+{
+    "statusText": "Ok",
+    "msg": "Blog List", 
+    "blog_records": [
+        {"id": 1, "title": "My first blog", "content": "..."},
+        {"id": 2, "title": "My second blog", "content": "..."}
+    ]
+}
+```
+
+**Simple Summary:** Context is like a **response package** that contains both status info and the actual blog data you want to send to the user!
+
+
+
+
+
+
+
+
+
+
+Great question! The `&` symbol is very important in Go. Let me explain why we use `&records` instead of just `records`:
+
+## What does `&` mean?
+
+The `&` symbol means **"address of"** or **"pointer to"**. It gives you the **memory location** where the variable is stored.
+
+## Why do we need `&records`?
+
+When you call `db.Find(&records)`, you're telling the database:
+
+**"Go to this memory location and PUT the data there"**
+
+## Simple Analogy:
+
+Think of it like giving someone your **home address** instead of a **copy of your house**:
+
+```go
+// Without & (wrong way):
+db.Find(records)  // "Here's a copy of my empty box, fill it up"
+// The database fills the copy, but your original box stays empty!
+
+// With & (correct way):
+db.Find(&records) // "Here's the address of my box, go fill it up there"
+// The database goes to your actual box and fills it with data!
+```
+
+## Visual Example:
+
+```go
+var records []model.Blog  // Empty box at memory location 0x1234
+
+// Wrong way:
+db.Find(records)  // Database gets a copy of empty box
+// Your original box at 0x1234 is still empty!
+
+// Right way:  
+db.Find(&records) // Database gets address 0x1234
+// Database goes to 0x1234 and fills your actual box!
+```
+
+## Why can't we just use `records`?
+
+```go
+var records []model.Blog
+db.Find(records)  // This won't work!
+```
+
+Because:
+1. `records` is **empty** when you pass it
+2. The database would fill a **copy**, not your original variable
+3. Your `records` would still be empty after the function call
+
+## The `&` tells Go:
+
+**"Don't give a copy - give the actual memory location so the function can modify the original variable"**
+
+## Other Examples:
+
+```go
+var name string
+fmt.Scan(&name)     // Scan needs to modify 'name', so we use &
+
+var age int  
+fmt.Scan(&age)      // Scan needs to modify 'age', so we use &
+
+var records []model.Blog
+db.Find(&records)   // Find needs to fill 'records', so we use &
+```
+
+**Bottom line:** `&records` means "give the database the address of my variable so it can fill it with data, not just a copy."
+
+
+
+
+
+
+GETTING SINGLE BLOG
+
+Let me read the `Blogdetail` function and explain it step by step:
+
+
+[1 tool called]
+
+Perfect! Let me explain the `Blogdetail` function step by step:
+
+## What does `Blogdetail` do?
+
+This function finds **ONE specific blog post** by its ID (like getting details of a single blog post).
+
+## Step-by-Step Breakdown:
+
+### 1. **Set Initial Status (Line 38)**
+```go
+c.Status(400)
+```
+- Sets HTTP status to 400 (Bad Request) **initially**
+- This is like saying "I'm assuming something will go wrong first"
+- We'll change it to 200 (Success) or 404 (Not Found) later
+
+### 2. **Create Empty Context (Lines 39-42)**
+```go
+context := fiber.Map{
+    "statusText": "",
+    "msg":        "",
+}
+```
+- Creates an empty response container
+- Both fields start empty (we'll fill them based on what happens)
+
+### 3. **Get the ID from URL (Line 44)**
+```go
+id := c.Params("id")
+```
+- Gets the `id` from the URL (like `/blog/123` → `id = "123"`)
+- `c.Params("id")` extracts the ID from the route parameter
+
+### 4. **Create Empty Blog Object (Line 46)**
+```go
+var record model.Blog
+```
+- Creates an **empty Blog object** (not a slice this time!)
+- This will hold **one single blog post**
+
+### 5. **Search Database for That ID (Line 48)**
+```go
+database.DBConn.First(&record, id)
+```
+- `First` = "Find the FIRST record that matches this ID"
+- `&record` = "Put the result in this Blog object"
+- `id` = "Search for this specific ID"
+
+### 6. **Check if Blog Was Found (Lines 50-56)**
+```go
+if record.ID == 0 {
+    log.Println("Record not Found.")
+    context["msg"] = "Record not Found."
+    c.Status(404)
+    return c.JSON(context)
+}
+```
+
+**What's happening here:**
+- If no blog is found, `record.ID` will be 0 (empty/default value)
+- If ID is 0 → Blog not found → Send 404 error
+- Fill context with error message and return
+
+### 7. **If Blog Was Found (Lines 58-62)**
+```go
+context["record"] = record
+context["statusText"] = "Ok"
+context["msg"] = "Blog Detail"
+c.Status(200)
+return c.JSON(context)
+```
+
+**What's happening here:**
+- Add the found blog to context
+- Set success messages
+- Change status to 200 (Success)
+- Send the response
+
+## Visual Flow:
+
+```
+URL: /blog/123
+↓
+Get ID: "123"
+↓
+Search database for blog with ID 123
+↓
+Found? 
+├─ YES → Send blog details (200)
+└─ NO  → Send "not found" (404)
+```
+
+## Example Response:
+
+**If blog exists:**
+```json
+{
+    "statusText": "Ok",
+    "msg": "Blog Detail",
+    "record": {
+        "ID": 123,
+        "Title": "My Blog Post",
+        "Content": "This is the content..."
+    }
+}
+```
+
+**If blog doesn't exist:**
+```json
+{
+    "statusText": "",
+    "msg": "Record not Found."
+}
+```
+
+**Bottom line:** This function finds one specific blog post by ID and returns its details, or an error if it doesn't exist!
+
+
+
+
+
+
+
+
+
+
+
+CREATE BLOG POST
+Let me read the `BlogCreate` function and explain it in detail:
+
+
+[1 tool called]
+
+Perfect! Let me explain the `BlogCreate` function step by step:
+
+## What does `BlogCreate` do?
+
+This function **creates a new blog post** by taking data from the request and saving it to the database.
+
+## Step-by-Step Breakdown:
+
+### 1. **Create Response Context (Lines 67-70)**
+```go
+context := fiber.Map{
+    "statusText": "Ok",
+    "msg":        "Add a Blog",
+}
+```
+- Creates a response container with initial success message
+
+### 2. **Create Empty Blog Object (Line 72)**
+```go
+record := new(model.Blog)
+```
+- `new(model.Blog)` creates a **new empty Blog object**
+- This is different from `var record model.Blog` - `new()` returns a **pointer**
+
+### 3. **Parse Request Body (Lines 74-78)**
+```go
+if err := c.BodyParser(record); err != nil {
+    log.Println("Error in parsing request.")
+    context["statusText"] = ""
+    context["msg"] = "Something went wrong."
+}
+```
+
+## What is `BodyParser`?
+
+**`BodyParser`** converts the **JSON data** from the request into a **Go struct**.
+
+**Example:**
+- **Request sends:** `{"title": "My Blog", "content": "Hello World"}`
+- **BodyParser converts it to:** `record.Title = "My Blog"`, `record.Content = "Hello World"`
+
+**When to use BodyParser:**
+- ✅ **POST requests** (creating new data)
+- ✅ **PUT requests** (updating data)
+- ✅ When you receive **JSON data** in the request body
+- ❌ **GET requests** (no body to parse)
+
+### 4. **Handle File Upload (Lines 81-96)**
+```go
+file, err := c.FormFile("file")
+
+if err != nil {
+    log.Println("Error in file upload.", err)
+}
+
+if file.Size > 0 {
+    filename := "./static/uploads/" + file.Filename
+    
+    if err := c.SaveFile(file, filename); err != nil {
+        log.Println("Error in file uploading...", err)
+    }
+    
+    record.Image = filename
+}
+```
+
+## What is `FormFile`?
+
+**`FormFile`** gets an **uploaded file** from the request.
+
+- `c.FormFile("file")` = "Get the file that was uploaded with the name 'file'"
+- This is for **file uploads** (images, documents, etc.)
+
+## What is `SaveFile`?
+
+**`SaveFile`** saves the uploaded file to your server's disk.
+
+- `c.SaveFile(file, filename)` = "Save this file to this location"
+- `filename := "./static/uploads/" + file.Filename` = "Save it in the uploads folder"
+
+**File Upload Flow:**
+1. User uploads a file with the form
+2. `FormFile` gets the file from the request
+3. `SaveFile` saves it to your server
+4. `record.Image = filename` stores the file path in the database
+
+### 5. **Save to Database (Lines 98-104)**
+```go
+result := database.DBConn.Create(record)
+
+if result.Error != nil {
+    log.Println("Error in saving data.")
+    context["statusText"] = ""
+    context["msg"] = "Something went wrong."
+}
+```
+
+- `Create(record)` saves the blog post to the database
+- Checks if there was an error during saving
+
+### 6. **Send Success Response (Lines 106-110)**
+```go
+context["msg"] = "Record is saved successfully."
+context["data"] = record
+
+c.Status(201)
+return c.JSON(context)
+```
+
+- Sets success message
+- Includes the created record in the response
+- Status 201 = "Created" (successful creation)
+
+## When to Use Each Part:
+
+### **BodyParser:**
+- ✅ **Always** in POST/PUT endpoints
+- ✅ When receiving JSON data
+- ❌ Never in GET endpoints
+
+### **FormFile + SaveFile:**
+- ✅ When you need **file uploads** (images, documents)
+- ✅ When creating posts with attachments
+- ❌ When you only need text data
+
+## Example Request:
+
+**POST to `/blog` with:**
+```json
+{
+    "title": "My New Blog",
+    "content": "This is my first blog post"
+}
+```
+
+**Plus a file upload named "file"**
+
+**Response:**
+```json
+{
+    "statusText": "Ok",
+    "msg": "Record is saved successfully.",
+    "data": {
+        "ID": 1,
+        "Title": "My New Blog",
+        "Content": "This is my first blog post",
+        "Image": "./static/uploads/image.jpg"
+    }
+}
+```
+
+**Bottom line:** This function takes JSON data + optional file upload, converts it to a Go struct, saves it to the database, and returns the created record!
+
+
+
+
+
+
+
+UPDATE A BLOG
+Let me read the `BlogUpdate` function and explain it step by step:
+
+
+[1 tool called]
+
+Let me get the rest of the function:
+
+
+[1 tool called]
+
+Perfect! Let me explain the `BlogUpdate` function step by step:
+
+## What does `BlogUpdate` do?
+
+This function **updates an existing blog post** by finding it first, then updating it with new data.
+
+## Step-by-Step Breakdown:
+
+### 1. **Create Response Context (Lines 116-119)**
+```go
+context := fiber.Map{
+    "statusText": "Ok",
+    "msg":        "Update Blog",
+}
+```
+- Creates a response container with initial success message
+
+### 2. **Get ID from URL (Line 123)**
+```go
+id := c.Params("id")
+```
+- Gets the blog ID from the URL (like `/blog/123` → `id = "123"`)
+- This tells us **which blog** to update
+
+### 3. **Find the Existing Blog (Lines 125-136)**
+```go
+var record model.Blog
+
+database.DBConn.First(&record, id)
+
+if record.ID == 0 {
+    log.Println("Record not Found.")
+    context["statusText"] = ""
+    context["msg"] = "Record not Found."
+    c.Status(400)
+    return c.JSON(context)
+}
+```
+
+**What's happening:**
+- Create empty Blog object
+- Search database for blog with this ID
+- If `record.ID == 0` → Blog doesn't exist → Send error and stop
+
+### 4. **Parse New Data from Request (Lines 138-144)**
+```go
+if err := c.BodyParser(&record); err != nil {
+    log.Println("Error in parsing request.")
+    context["msg"] = "Something went wrong."
+    c.Status(400)
+    return c.JSON(context)
+}
+```
+
+**Key difference from BlogCreate:**
+- In **BlogCreate**: `c.BodyParser(record)` (record was empty)
+- In **BlogUpdate**: `c.BodyParser(&record)` (record has existing data)
+
+**Why `&record`?**
+- The `record` already has data from the database
+- `BodyParser` will **overwrite** the existing fields with new data
+- Fields not in the request will keep their old values
+
+### 5. **Handle File Upload (Lines 146-161)**
+```go
+file, err := c.FormFile("file")
+
+if err != nil {
+    log.Println("Error in file upload.", err)
+}
+
+if file.Size > 0 {
+    filename := "static/uploads/" + file.Filename
+    
+    if err := c.SaveFile(file, filename); err != nil {
+        log.Println("Error in file uploading...", err)
+    }
+    
+    record.Image = filename
+}
+```
+
+**Same as BlogCreate:**
+- Get uploaded file (if any)
+- Save it to server
+- Update the image path in the record
+
+### 6. **Save Updated Record (Lines 163-171)**
+```go
+result := database.DBConn.Save(record)
+
+if result.Error != nil {
+    log.Println("Error in saving data.")
+    context["msg"] = "Error in saving data."
+    c.Status(400)
+    return c.JSON(context)
+}
+```
+
+**Key difference:**
+- **BlogCreate**: `Create(record)` - Creates new record
+- **BlogUpdate**: `Save(record)` - Updates existing record
+
+### 7. **Send Success Response (Lines 173-177)**
+```go
+context["msg"] = "Record updated successfully."
+context["data"] = record
+
+c.Status(200)
+return c.JSON(context)
+```
+
+- Status 200 = "OK" (successful update)
+- Returns the updated record
+
+## Visual Flow:
+
+```
+PUT /blog/123
+↓
+Get ID: "123"
+↓
+Find existing blog with ID 123
+↓
+Blog exists?
+├─ NO → Send 400 error
+└─ YES → Continue
+    ↓
+Parse new data from request
+↓
+Handle file upload (if any)
+↓
+Update database record
+↓
+Send success response
+```
+
+## Example Request:
+
+**PUT to `/blog/123` with:**
+```json
+{
+    "title": "Updated Blog Title",
+    "content": "Updated content here"
+}
+```
+
+**What happens:**
+1. Finds blog with ID 123
+2. Keeps existing data: `{ID: 123, Image: "old-image.jpg"}`
+3. Updates with new data: `{Title: "Updated Blog Title", Content: "Updated content here"}`
+4. Final record: `{ID: 123, Title: "Updated Blog Title", Content: "Updated content here", Image: "old-image.jpg"}`
+
+## Key Differences from BlogCreate:
+
+| BlogCreate | BlogUpdate |
+|------------|------------|
+| `new(model.Blog)` | `var record model.Blog` |
+| `BodyParser(record)` | `BodyParser(&record)` |
+| `Create(record)` | `Save(record)` |
+| Status 201 (Created) | Status 200 (OK) |
+| Always creates new | Updates existing |
+
+**Bottom line:** This function finds an existing blog, updates it with new data, and saves the changes back to the database!
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DELETE A BLOG
+Let me read the `BlogDelete` function and explain it step by step:
+
+
+[1 tool called]
+
+Perfect! Let me explain the `BlogDelete` function step by step:
+
+## What does `BlogDelete` do?
+
+This function **deletes an existing blog post** by finding it first, then removing it from the database and deleting its associated file.
+
+## Step-by-Step Breakdown:
+
+### 1. **Set Initial Status and Create Context (Lines 183-187)**
+```go
+c.Status(400)
+context := fiber.Map{
+    "statusText": "",
+    "msg":        "",
+}
+```
+- Sets HTTP status to 400 (Bad Request) **initially**
+- Creates empty response container
+- We'll change status to 200 (Success) only if deletion succeeds
+
+### 2. **Get ID from URL (Line 189)**
+```go
+id := c.Params("id")
+```
+- Gets the blog ID from the URL (like `/blog/123` → `id = "123"`)
+- This tells us **which blog** to delete
+
+### 3. **Find the Existing Blog (Lines 191-200)**
+```go
+var record model.Blog
+
+database.DBConn.First(&record, id)
+
+if record.ID == 0 {
+    log.Println("Record not Found.")
+    context["msg"] = "Record not Found."
+    return c.JSON(context)
+}
+```
+
+**What's happening:**
+- Create empty Blog object
+- Search database for blog with this ID
+- If `record.ID == 0` → Blog doesn't exist → Send error and stop
+- **Note:** Status stays 400 (Bad Request) because we couldn't find the blog
+
+### 4. **Delete Associated File (Lines 202-208)**
+```go
+// Remove image
+filename := record.Image
+
+err := os.Remove(filename)
+if err != nil {
+    log.Println("Error in deleting file.", err)
+}
+```
+
+**What's happening:**
+- Get the image file path from the blog record
+- `os.Remove(filename)` deletes the actual file from the server
+- If file deletion fails, just log the error (don't stop the process)
+
+**Why delete the file?**
+- When you delete a blog, you don't want orphaned files taking up space
+- This cleans up the associated image file
+
+### 5. **Delete from Database (Lines 210-215)**
+```go
+result := database.DBConn.Delete(record)
+
+if result.Error != nil {
+    context["msg"] = "Something went wrong."
+    return c.JSON(context)
+}
+```
+
+**What's happening:**
+- `Delete(record)` removes the blog from the database
+- If deletion fails, send error response
+- **Note:** Status stays 400 if deletion fails
+
+### 6. **Send Success Response (Lines 217-220)**
+```go
+context["statusText"] = "Ok"
+context["msg"] = "Record deleted successfully."
+c.Status(200)
+return c.JSON(context)
+```
+
+**What's happening:**
+- Only if everything succeeds, change status to 200 (Success)
+- Send success message
+
+## Visual Flow:
+
+```
+DELETE /blog/123
+↓
+Get ID: "123"
+↓
+Find existing blog with ID 123
+↓
+Blog exists?
+├─ NO → Send 400 error "Record not Found"
+└─ YES → Continue
+    ↓
+Delete associated image file
+↓
+Delete from database
+↓
+Success?
+├─ NO → Send 400 error "Something went wrong"
+└─ YES → Send 200 success "Record deleted successfully"
+```
+
+## Example Request:
+
+**DELETE to `/blog/123`**
+
+**What happens:**
+1. Finds blog with ID 123
+2. Gets image path: `"static/uploads/image.jpg"`
+3. Deletes the image file from server
+4. Deletes the blog record from database
+5. Sends success response
+
+## Example Responses:
+
+**If blog exists and deletion succeeds:**
+```json
+{
+    "statusText": "Ok",
+    "msg": "Record deleted successfully."
+}
+```
+
+**If blog doesn't exist:**
+```json
+{
+    "statusText": "",
+    "msg": "Record not Found."
+}
+```
+
+**If database deletion fails:**
+```json
+{
+    "statusText": "",
+    "msg": "Something went wrong."
+}
+```
+
+## Key Differences from Other Functions:
+
+| Function | Purpose | Database Operation | File Handling |
+|----------|---------|-------------------|---------------|
+| **BlogCreate** | Create new | `Create(record)` | Save uploaded file |
+| **BlogUpdate** | Update existing | `Save(record)` | Save new file (if any) |
+| **BlogDelete** | Delete existing | `Delete(record)` | **Delete existing file** |
+
+## Important Notes:
+
+1. **File Cleanup**: Unlike other functions, this one **deletes** files instead of creating them
+2. **Error Handling**: If file deletion fails, it continues with database deletion (doesn't stop)
+3. **Status Codes**: Only changes to 200 if everything succeeds
+4. **No BodyParser**: DELETE requests don't need to parse request body
+
+**Bottom line:** This function finds an existing blog, deletes its associated file, removes it from the database, and confirms the deletion!
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Let me first check your `server.go` file to see the exact context of this line:
+
+
+[1 tool called]
+
+Perfect! Let me explain `app.Static("/static", "./static")` in detail:
+
+## What is `app.Static("/static", "./static")`?
+
+This line tells your Fiber server to **serve static files** (like images, CSS, JavaScript files) from a specific folder.
+
+## Breaking it down:
+
+### `app.Static()`
+- This is a **middleware** that serves static files
+- It makes files from your server's disk accessible via HTTP
+
+### `"/static"`
+- This is the **URL path** where files will be accessible
+- It's the "virtual" path in your web server
+
+### `"./static"`
+- This is the **actual folder** on your server's disk
+- It's the "real" path where files are stored
+
+## How it works:
+
+```
+URL Request: http://localhost:8000/static/image.jpg
+↓
+Fiber looks in: ./static/image.jpg
+↓
+Serves the file to the user
+```
+
+## Visual Example:
+
+**Your server folder structure:**
+```
+server/
+├── server.go
+├── static/           ← This folder
+│   ├── uploads/      ← Where uploaded images go
+│   │   ├── image1.jpg
+│   │   └── image2.png
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       └── script.js
+└── ...
+```
+
+**URLs that become accessible:**
+- `http://localhost:8000/static/uploads/image1.jpg` → `./static/uploads/image1.jpg`
+- `http://localhost:8000/static/css/style.css` → `./static/css/style.css`
+- `http://localhost:8000/static/js/script.js` → `./static/js/script.js`
+
+## Why do you need this?
+
+### **Without `app.Static()`:**
+- Files in `./static/` folder are **not accessible** via HTTP
+- Users can't view uploaded images
+- Frontend can't load CSS/JS files
+
+### **With `app.Static()`:**
+- Files become **publicly accessible** via HTTP
+- Users can view uploaded images
+- Frontend can load CSS/JS files
+
+## Real-world Example:
+
+**When you upload a blog image:**
+1. File gets saved to: `./static/uploads/blog-image.jpg`
+2. Database stores: `"static/uploads/blog-image.jpg"`
+3. User visits: `http://localhost:8000/static/uploads/blog-image.jpg`
+4. Fiber serves the file from disk
+
+## Other Examples:
+
+```go
+app.Static("/images", "./public/images")     // Serve images from public/images
+app.Static("/assets", "./assets")           // Serve assets from assets folder
+app.Static("/", "./public")                 // Serve everything from public folder
+```
+
+## Security Note:
+
+**Be careful with static file serving:**
+- Only put **public files** in the static folder
+- Don't put sensitive files (configs, passwords) there
+- Everything in the static folder becomes publicly accessible
+
+## In Your Blog App:
+
+This is essential because:
+- **Uploaded blog images** need to be viewable
+- **Frontend files** (if any) need to be served
+- **User-generated content** needs to be accessible
+
+**Bottom line:** `app.Static("/static", "./static")` makes files in your `./static` folder accessible via HTTP URLs, which is essential for serving uploaded images and other static content!
+
+
+
+
+
